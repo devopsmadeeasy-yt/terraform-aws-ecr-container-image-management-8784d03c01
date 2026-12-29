@@ -1,0 +1,1 @@
+Isolated Terraform 1.11.x, AWS provider 6.0.0, init without backend, validate, mock plan test; delete disposable directory; no AWS credentials or cloud resources.

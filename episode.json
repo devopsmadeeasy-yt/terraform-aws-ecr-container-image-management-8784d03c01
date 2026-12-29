@@ -1,0 +1,581 @@
+{
+  "series": "AWS",
+  "episode": 11,
+  "title": "ECR Container Images",
+  "platform": "youtube",
+  "width": 1920,
+  "height": 1080,
+  "scenes": [
+    {
+      "duration": 3,
+      "type": "intro"
+    },
+    {
+      "type": "hook",
+      "duration": 14,
+      "headline": "Manage container images before deploying containers",
+      "narration": "Learn what ECR does, how images are identified and secured, and how Terraform defines a private development repository.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Objective",
+      "notes": "This builds on IAM and the compute foundations episode.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "Build",
+            "detail": "Create a container image"
+          },
+          {
+            "label": "ECR",
+            "detail": "Store, scan and manage versions"
+          },
+          {
+            "label": "Runtime",
+            "detail": "Retrieve the chosen image"
+          }
+        ],
+        "links": [
+          "push",
+          "pull"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 16,
+      "headline": "An image is not a running container",
+      "narration": "An image packages the filesystem and configuration needed to start a container. Running containers are created from images.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Container images",
+      "notes": "Build once; start multiple containers from the same image.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "Image",
+            "detail": "Versioned artifact; not a running process"
+          },
+          {
+            "label": "Container",
+            "detail": "Running instance of an image"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "Registry, repository and image",
+      "narration": "An AWS account and Region identify a private registry. Each repository contains versions of an application image.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Registries",
+      "notes": "ECR stores images; ECS and EKS run workloads.",
+      "footer": "",
+      "concept": {
+        "kind": "stack",
+        "nodes": [
+          {
+            "label": "Private registry",
+            "detail": "Regional collection of repositories"
+          },
+          {
+            "label": "Repository",
+            "detail": "dme-dev-web"
+          },
+          {
+            "label": "Image",
+            "detail": "Versioned manifest and layers"
+          }
+        ],
+        "links": [
+          "contains",
+          "stores"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "A tag is a name; a digest identifies content",
+      "narration": "A tag is a human-friendly image reference. An image digest identifies exact content, which enables a reproducible deployment.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Image identity",
+      "notes": "Pin deployments by digest when exact reproducibility matters.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "Tag",
+            "detail": "web:git-a1b2c3"
+          },
+          {
+            "label": "Digest",
+            "detail": "sha256 content identifier"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 16,
+      "headline": "Why mutable tags lead to ambiguity",
+      "narration": "A mutable tag can be reassigned to a different image. Reusing it can cause two deployments that appear identical to retrieve different content.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Image identity",
+      "notes": "Do not rely on a mutable label for reproducibility.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "Build A",
+            "detail": "Tag: latest"
+          },
+          {
+            "label": "Build B",
+            "detail": "Reassign latest"
+          },
+          {
+            "label": "Deploy",
+            "detail": "May retrieve B"
+          }
+        ],
+        "links": [
+          "overwrite",
+          "pull"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 16,
+      "headline": "Version each build with an immutable tag",
+      "narration": "Use unique tags such as Git commit IDs. An immutable repository rejects attempts to overwrite an existing tag.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Tag immutability",
+      "notes": "Immutability protects tags; it does not prohibit lifecycle expiration.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "Mutable",
+            "detail": "A tag can point to different images"
+          },
+          {
+            "label": "Immutable",
+            "detail": "An existing tag cannot be overwritten"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "An IAM identity authorizes the operation",
+      "narration": "The caller obtains an ECR authorization token using its AWS identity. Docker uses the token to authenticate to the registry.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Registry access",
+      "notes": "The caller still needs permission to push to the repository.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "CI role",
+            "detail": "Temporary AWS credentials"
+          },
+          {
+            "label": "ECR API",
+            "detail": "Get authorization token"
+          },
+          {
+            "label": "Docker",
+            "detail": "Registry login"
+          }
+        ],
+        "links": [
+          "request",
+          "log in"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "Separate the builder and the runtime",
+      "narration": "The CI role needs the required push operations. A workload execution identity only needs the required pull operations.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Registry access",
+      "notes": "Both need applicable authorization; scope repository actions to the intended ARN.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "CI builder role",
+            "detail": "Upload layers and put image"
+          },
+          {
+            "label": "Runtime identity",
+            "detail": "Retrieve manifest and image layers"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "How an image reaches ECS or EKS",
+      "narration": "A build pipeline tags and pushes an image. The runtime refers to the exact repository and tag or digest, then pulls the image.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Delivery flow",
+      "notes": "Terraform manages the repository, not the application build.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "Build pipeline",
+            "detail": "Build and tag image"
+          },
+          {
+            "label": "Private ECR",
+            "detail": "Push versioned artifact"
+          },
+          {
+            "label": "ECS / EKS",
+            "detail": "Pull and run"
+          }
+        ],
+        "links": [
+          "push",
+          "pull"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "Scanning identifies known vulnerabilities",
+      "narration": "ECR can scan images for vulnerabilities. Scan findings are input to a release decision, not a guarantee that the image is safe.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Scanning",
+      "notes": "Confirm registry scanning mode and coverage; enhanced scanning has different behavior.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "New image",
+            "detail": "Push an artifact"
+          },
+          {
+            "label": "Image scanner",
+            "detail": "Evaluate supported packages"
+          },
+          {
+            "label": "Review findings",
+            "detail": "Remediate or decide"
+          }
+        ],
+        "links": [
+          "scan",
+          "report"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 14,
+      "headline": "Retain deployable versions and remove waste",
+      "narration": "Repeated builds create stored layers and image versions. Lifecycle rules expire images matching explicit selection criteria.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Retention",
+      "notes": "Review lifecycle policy preview before enabling it on real repositories.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "Tagged release",
+            "detail": "Keep needed deployment and rollback artifacts"
+          },
+          {
+            "label": "Old untagged image",
+            "detail": "Candidate for controlled expiration"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "Define what qualifies for expiration",
+      "narration": "This example matches untagged images pushed more than 14 days ago. It is not a rule to delete every image or every old tag.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Retention",
+      "notes": "Protect rollback images and other references. Lifecycle processing is asynchronous.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "Image",
+            "detail": "Check tag status"
+          },
+          {
+            "label": "Untagged",
+            "detail": "Older than 14 days"
+          },
+          {
+            "label": "Expire",
+            "detail": "Only matching images"
+          }
+        ],
+        "links": [
+          "select",
+          "apply rule"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "Plan storage, transfer and scanning costs",
+      "narration": "ECR can incur storage, transfer and scanning-related costs. The example uses a development repository and a mock Terraform plan.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Cost and safety",
+      "notes": "No repository, image push or cloud resource is created by this lab.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "Local mock lab",
+            "detail": "No AWS account operations"
+          },
+          {
+            "label": "Live deployment",
+            "detail": "Regional pricing and cleanup required"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "code",
+      "duration": 16,
+      "headline": "Pin Terraform and AWS provider versions",
+      "narration": "",
+      "filename": "versions.tf",
+      "language": "hcl",
+      "code": "terraform {\n  required_version = \"~> 1.11.0\"\n  required_providers {\n    aws = {\n      source  = \"hashicorp/aws\"\n      version = \"6.0.0\"\n    }\n  }\n}\nprovider \"aws\" {\n  region = \"us-west-2\"\n}",
+      "chapter": "Terraform setup",
+      "notes": "Terraform 1.11.x, AWS provider 6.0.0, us-west-2. A mock provider is used for the test.",
+      "footer": "No credentials or real AWS calls."
+    },
+    {
+      "type": "code",
+      "duration": 18,
+      "headline": "Create one private repository declaration",
+      "narration": "",
+      "filename": "repository.tf",
+      "language": "hcl",
+      "code": "resource \"aws_ecr_repository\" \"web\" {\n  name                 = \"dme-dev-web\"\n  image_tag_mutability = \"IMMUTABLE\"\n  image_scanning_configuration {\n    scan_on_push = true\n  }\n  tags = { Environment = \"dev\" }\n}",
+      "chapter": "Terraform repository",
+      "notes": "IMMUTABLE blocks overwriting tags. Basic scan-on-push is requested. The development tag labels ownership.",
+      "footer": "Registry-level scanning configuration may govern real behavior."
+    },
+    {
+      "type": "code",
+      "duration": 20,
+      "headline": "Define the complete untagged-image rule",
+      "narration": "",
+      "filename": "retention.json",
+      "language": "json",
+      "code": "{\"rules\": [{\n    \"rulePriority\": 1,\n    \"description\": \"Expire old untagged images\",\n    \"selection\": {\n      \"tagStatus\": \"untagged\",\n      \"countType\": \"sinceImagePushed\",\n      \"countUnit\": \"days\",\n      \"countNumber\": 14\n    },\n    \"action\": { \"type\": \"expire\" }\n  }]}",
+      "chapter": "Terraform lifecycle",
+      "notes": "Match untagged images older than 14 days. Expire only those matching the rule; preview before live use.",
+      "footer": ""
+    },
+    {
+      "type": "code",
+      "duration": 15,
+      "headline": "Attach the policy to the repository",
+      "narration": "",
+      "filename": "lifecycle.tf",
+      "language": "hcl",
+      "code": "resource \"aws_ecr_lifecycle_policy\" \"web\" {\n  repository = aws_ecr_repository.web.name\n  policy     = file(\"${path.module}/retention.json\")\n}",
+      "chapter": "Terraform lifecycle",
+      "notes": "Terraform references the repository name and reads the complete JSON policy from the companion file.",
+      "footer": ""
+    },
+    {
+      "type": "code",
+      "duration": 12,
+      "headline": "Expose the actual repository URL",
+      "narration": "",
+      "filename": "outputs.tf",
+      "language": "hcl",
+      "code": "output \"repository_url\" {\n  value = aws_ecr_repository.web.repository_url\n}",
+      "chapter": "Terraform output",
+      "notes": "In a real apply, use the returned URI to tag and pull images. The offline test does not produce a live URL.",
+      "footer": ""
+    },
+    {
+      "type": "explanation",
+      "duration": 16,
+      "headline": "Use the repository URI in the build pipeline",
+      "narration": "For a live repository, get an authorization token without printing it, log in with password-stdin, tag with the repository URI, then push the immutable version.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Image workflow",
+      "notes": "Illustrative workflow only. No login or push runs in this lesson.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "Authenticate",
+            "detail": "ECR login via AWS CLI"
+          },
+          {
+            "label": "Tag",
+            "detail": "Repository URI + unique tag"
+          },
+          {
+            "label": "Push",
+            "detail": "CI role uploads image"
+          }
+        ],
+        "links": [
+          "login",
+          "push"
+        ]
+      }
+    },
+    {
+      "type": "explanation",
+      "duration": 15,
+      "headline": "What the local mock test proves",
+      "narration": "Terraform tests the intended repository and lifecycle fields with a mock provider. The test is not a deployment, vulnerability assessment or live permissions check.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Verification",
+      "notes": "Test assertions are in tests/ecr.tftest.hcl.",
+      "footer": "",
+      "concept": {
+        "kind": "compare",
+        "nodes": [
+          {
+            "label": "Verified locally",
+            "detail": "Name, immutability, scan and expiration settings"
+          },
+          {
+            "label": "Not verified",
+            "detail": "AWS access, actual scan or repository behavior"
+          }
+        ],
+        "links": []
+      }
+    },
+    {
+      "type": "code",
+      "duration": 16,
+      "headline": "Run the credential-free configuration checks",
+      "narration": "",
+      "filename": "Terminal",
+      "language": "bash",
+      "code": "terraform init -backend=false\nterraform validate\nterraform test",
+      "chapter": "Verification",
+      "notes": "Run in a disposable checkout with no AWS credentials. The test uses a mocked provider.",
+      "footer": "No terraform apply."
+    },
+    {
+      "type": "code",
+      "duration": 12,
+      "headline": "Expected local mock verification result",
+      "narration": "",
+      "filename": "Expected output",
+      "language": "text",
+      "code": "Success! 1 passed, 0 failed.",
+      "chapter": "Verification",
+      "notes": "Expected until the exact lab runs and matches. It does not prove connectivity, private access or scanning.",
+      "footer": "Remove the disposable directory after verification."
+    },
+    {
+      "type": "explanation",
+      "duration": 16,
+      "headline": "Build, store, secure and retrieve",
+      "narration": "Understand artifact identity, immutable tags, separate push and pull permissions, scanning and lifecycle. Terraform now defines the repository for the later ECS lesson.",
+      "filename": "",
+      "language": "",
+      "code": "",
+      "chapter": "Recap",
+      "notes": "One objective: a well-governed private container image repository.",
+      "footer": "",
+      "concept": {
+        "kind": "flow",
+        "nodes": [
+          {
+            "label": "Build",
+            "detail": "Unique immutable tag"
+          },
+          {
+            "label": "ECR",
+            "detail": "Scan and retain safely"
+          },
+          {
+            "label": "Deploy",
+            "detail": "Refer to the chosen version"
+          }
+        ],
+        "links": [
+          "push",
+          "pull"
+        ]
+      }
+    },
+    {
+      "duration": 10,
+      "type": "outro"
+    }
+  ]
+}
